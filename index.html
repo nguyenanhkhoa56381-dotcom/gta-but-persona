@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07111f">
+  <title>GTA VI: Anime Edition</title>
+  <link rel="stylesheet" href="./css/style.css?v=8">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game">
+    <canvas id="game-canvas" aria-label="3D game world"></canvas>
+    <section class="hud" aria-live="polite">
+      <header class="topline">
+        <div class="brand"><span class="brand-mark">P3</span><span>PORT ISLAND<br><strong>AFTER HOURS</strong></span></div>
+        <div class="top-right-hud">
+          <div class="quality-switcher" role="group" aria-label="Graphics quality">
+            <button type="button" data-quality="low" aria-pressed="false">LOW</button>
+            <button type="button" data-quality="medium" aria-pressed="false">MED</button>
+            <button type="button" data-quality="high" aria-pressed="false">HIGH</button>
+          </div>
+          <div class="wanted" aria-label="Wanted level"><span class="wanted-label">WANTED</span><div id="wanted-stars">☆ ☆ ☆ ☆ ☆</div><div id="wanted-timer" class="wanted-timer hidden"></div></div>
+        </div>
+      </header>
+      <div class="money-badge"><span>CASH</span><strong id="money-value">$200</strong></div>
+      <button id="phone-open" class="phone-launcher" type="button" aria-haspopup="dialog" aria-controls="phone-screen"><span>PHONE</span><kbd>P</kbd></button>
+      <div class="right-stack">
+        <div class="mission-card"><span class="eyebrow">PERSONA ENERGY</span><div class="meter"><i id="sp-fill"></i></div><div class="sp-readout"><span id="sp-value">100</span><span>SP</span></div></div>
+        <div class="vital-card"><div class="vital-line"><span>VITALS</span><strong><span id="hp-value">100</span> HP</strong></div><div class="meter hp-meter"><i id="hp-fill"></i></div><div class="chaos-line"><span class="chaos-label">CHAOS</span><strong id="chaos-value">00</strong></div></div>
+        <div id="weapon-status" class="status-card weapon-status hidden"><div class="vital-line"><span>FIREARM / AMMO</span><strong id="ammo-value">0</strong></div><div class="meter"><i id="ammo-fill"></i></div></div>
+        <div id="vehicle-status" class="status-card hidden"><div class="vital-line"><span>VEHICLE INTEGRITY</span><strong><span id="vehicle-hp-value">100 / 100</span> <small id="vehicle-hp-percent">100%</small></strong></div><div class="meter"><i id="vehicle-hp-fill"></i></div></div>
+        <div id="persona-status" class="status-card persona-status hidden"><div class="vital-line"><span>PERSONA BODYGUARD</span><strong><span id="persona-hp-value">100</span> HP</strong></div><div class="meter"><i id="persona-hp-fill"></i></div></div>
+        <div id="carjack-prompt" class="carjack-prompt hidden"><kbd>F</kbd> ENTER VEHICLE</div>
+        <div id="shop-prompt" class="carjack-prompt hidden"><kbd>E</kbd><span id="shop-prompt-label"> OPEN SHOP</span></div>
+        <div id="rob-prompt" class="carjack-prompt hidden"><kbd>R</kbd><span id="rob-prompt-label"> ROB LOCATION</span></div>
+        <div id="use-prompt" class="carjack-prompt hidden"><kbd>G</kbd><span id="use-prompt-label"> USE</span></div>
+        <div id="robbery-progress" class="status-card hidden"><div class="vital-line"><span id="robbery-label">ROBBERY IN PROGRESS</span><strong id="robbery-value">0%</strong></div><div class="meter"><i id="robbery-fill"></i></div></div>
+        <div id="message" class="message"></div>
+      </div>
+      <div class="bottom-hud">
+        <div class="skillbar">
+          <div class="skill" data-skill="1"><kbd>1 / Q</kbd><b>SLASH</b><span id="cooldown-1"></span></div>
+          <div class="skill" data-skill="2"><kbd>2 / E</kbd><b>PERSONA / WRATH</b><span id="cooldown-2"></span></div>
+        </div>
+        <div class="controls-hint"><kbd>WASD</kbd> MOVE <i></i> <kbd>SPACE</kbd> JUMP <i></i> <kbd>F</kbd> VEHICLE <i></i> <kbd>E</kbd> SHOP / PERSONA <i></i> <kbd>R</kbd> ROB <i></i> <kbd>G</kbd> USE / SIT <i></i> <kbd>LMB</kbd> FIRE <i></i> <kbd>M</kbd> MUTE</div>
+      </div>
+    </section>
+    <div id="touch-controls" class="touch-controls" aria-label="Touch controls">
+      <div id="joystick" class="joystick" aria-label="Movement joystick"><i></i></div>
+      <div class="touch-actions">
+        <button type="button" data-action="jump">JUMP</button>
+        <button type="button" data-action="fire">FIRE</button>
+        <button type="button" data-action="slash">SLASH</button>
+        <button type="button" data-action="persona">PERSONA / WRATH</button>
+        <button type="button" data-action="interact">USE / ROB / CAR</button>
+        <button type="button" data-action="phone">PHONE</button>
+      </div>
+    </div>
+      <div id="fade-overlay" class="fade-overlay"></div>
+    <div id="wasted-screen" class="wasted-screen" role="dialog" aria-modal="true" aria-labelledby="wasted-title">
+      <div class="wasted-copy">
+        <h1 id="wasted-title">WASTED</h1>
+        <p>MAKOTO YUKI HAS FALLEN</p>
+        <p id="wasted-cash">CASH RETAINED: 80%</p>
+        <button id="wasted-restart" type="button">PLAY AGAIN</button>
+      </div>
+    </div>
+    <div id="shop-screen" class="shop-screen hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+      <div class="shop-panel">
+        <button id="shop-close" class="shop-close" type="button" aria-label="Close shop">×</button>
+        <span class="eyebrow">PORT ISLAND / SHOP</span>
+        <h2 id="shop-title">SHOP</h2>
+        <p id="shop-kind"></p>
+        <div id="shop-items" class="shop-items"></div>
+        <div class="shop-actions">
+          <button id="shop-buy" type="button">BUY SELECTED ITEM</button>
+          <button id="shop-rob" type="button">ROB STORE</button>
+        </div>
+        <small>BUY spends cash · ROB raises wanted level and triggers an alarm</small>
+      </div>
+    </div>
+    <div id="phone-screen" class="phone-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="phone-title">
+      <section class="phone-device">
+        <header class="phone-header"><button id="phone-back" class="phone-nav hidden" type="button" aria-label="Back to phone apps">‹</button><span class="phone-speaker"></span><strong id="phone-title">PORT PHONE</strong><button id="phone-close" type="button" aria-label="Close phone">×</button></header>
+        <div class="phone-status"><span>TATSUMI PORT ISLAND</span><strong id="world-time">19:45 · NIGHT</strong></div>
+        <div class="phone-status"><span>WALLET</span><strong id="phone-balance">$200</strong></div>
+        <div id="phone-home" class="phone-home">
+          <button type="button" data-phone-app="map"><span class="phone-app-icon">GPS</span><strong>LIVE MAP</strong></button>
+          <button type="button" data-phone-app="store"><span class="phone-app-icon">WEB</span><strong>ONLINE STORE</strong></button>
+          <button type="button" data-phone-app="taxi"><span class="phone-app-icon">CAB</span><strong>CALL TAXI</strong></button>
+          <button type="button" data-phone-app="camera"><span class="phone-app-icon">CAM</span><strong>CAMERA</strong></button>
+        </div>
+        <section id="phone-map-app" class="phone-app hidden" aria-label="Live map app">
+          <div class="minimap-frame phone-map"><canvas id="minimap" width="160" height="160" aria-label="Live map"></canvas><span class="map-north">N</span></div>
+          <footer class="phone-footer"><span>GPS / LIVE MAP</span><span>PORT NETWORK</span></footer>
+        </section>
+        <section id="phone-store-app" class="phone-app hidden" aria-label="Online store app">
+          <div class="phone-app-heading"><strong>PORT ISLAND WEB STORE</strong><span>DELIVERY IS INSTANT</span></div>
+          <div id="phone-store-items" class="phone-store-items"></div>
+        </section>
+        <section id="phone-taxi-app" class="phone-app hidden" aria-label="Taxi app">
+          <div class="phone-app-heading"><strong>PORT CAB</strong><span>FLAT FARE · $75</span></div>
+          <label class="phone-field">DESTINATION<select id="phone-taxi-destination"></select></label>
+          <button id="phone-taxi-call" class="phone-action" type="button">DISPATCH TAXI · $75</button>
+          <p id="phone-taxi-status" class="phone-notice">Choose a destination to request a ride.</p>
+        </section>
+        <section id="phone-camera-app" class="phone-app hidden" aria-label="Camera app">
+          <div class="phone-app-heading"><strong>PORT CAMERA</strong><span>CAPTURE YOUR CURRENT VIEW</span></div>
+          <button id="phone-camera-capture" class="phone-action" type="button">TAKE PHOTO</button>
+          <div id="phone-gallery" class="phone-gallery" aria-label="Photo gallery"></div>
+        </section>
+        <p id="phone-notice" class="phone-notice" aria-live="polite"></p>
+      </section>
+    </div>
+    <div id="orientation-overlay" class="orientation-overlay" role="alert"><div class="rotate-icon">↻</div><strong>Vui lòng xoay ngang điện thoại để chơi</strong></div>
+    <div id="loading" class="loading"><div class="loader-mark">P3</div><div class="loader-copy"><strong>PORT ISLAND</strong><span id="loading-status">BUILDING THE NIGHT...</span><i><b></b></i></div></div>
+    <div id="error" class="error hidden"></div>
+  </main>
+  <script>
+    const showStartupError = (message) => {
+      const box = document.querySelector('#error');
+      if (!box) return;
+      box.textContent = message;
+      box.classList.remove('hidden');
+    };
+    window.addEventListener('error', (event) => {
+      if (!event.message) showStartupError('A game module could not be loaded. Check your connection and start this project with a local web server.');
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+      showStartupError(`Game startup failed: ${event.reason?.message || event.reason || 'unknown error'}`);
+    });
+  </script>
+  <script type="module" src="./js/main.js?v=8"></script>
+</body>
+</html>
